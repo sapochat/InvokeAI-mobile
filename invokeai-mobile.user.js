@@ -11,6 +11,38 @@
 (function () {
   "use strict";
 
+  const INVOKEAI_APP_SELECTOR = [
+    "#app-panel-group",
+    "#invoke-app-tabs",
+    '.chakra-image[alt="invoke-logo"]',
+    '.chakra-button[data-testid="Canvas"]',
+  ].join(", ");
+
+  function hasInvokeAISignature() {
+    return (
+      /invoke\s*ai/i.test(document.title || "") ||
+      Boolean(document.querySelector(INVOKEAI_APP_SELECTOR))
+    );
+  }
+
+  function waitForInvokeAIApp() {
+    return new Promise((resolve) => {
+      if (hasInvokeAISignature()) {
+        resolve(true);
+        return;
+      }
+
+      const observer = new MutationObserver(() => {
+        if (hasInvokeAISignature()) {
+          observer.disconnect();
+          resolve(true);
+        }
+      });
+
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
   function waitForElm(selector) {
     return new Promise((resolve) => {
       if (document.querySelector(selector)) {
@@ -89,110 +121,112 @@
         navigator.userAgent
       );
     if (isMobile) {
-      // Add the custom styles for resize handles
-      addCustomStyles();
-      
-      waitForElm("#app-panel-group[data-panel-group]").then((appPanelGroup) => {
-        appPanelGroup.setAttribute("data-panel-group-direction", "vertical");
-        appPanelGroup.style.flexDirection = "column";
-      });
-      waitForElm("#left-main-handle").then((leftMainHandle) => {
-        leftMainHandle.setAttribute("data-panel-group-direction", "vertical");
-      });
-      waitForElm("#main-right-handle").then((mainRightHandle) => {
-        mainRightHandle.setAttribute("data-panel-group-direction", "vertical");
-      });
+      waitForInvokeAIApp().then(() => {
+        // Add the custom styles for resize handles
+        addCustomStyles();
 
-      Promise.all([
-        waitForElm("#app-panel-group"),
-        waitForElm('#invoke-app-tabs > div[data-theme="dark"]'),
-      ]).then(([appPanelGroup, elementToMove]) => {
-        if (elementToMove) {
-          appPanelGroup.appendChild(elementToMove);
-          
-          // Add click debugging for button issues
-          console.log("Ensuring buttons in css-1unonvz and css-18pu13a are clickable");
-          const buttonsContainers = document.querySelectorAll('.css-1unonvz, .css-18pu13a');
-          buttonsContainers.forEach(container => {
-            container.style.position = 'relative';
-            container.style.zIndex = '10';
-            container.style.pointerEvents = 'auto';
-            
-            // Log found containers
-            console.log("Found button container:", container);
-            
-            // Check for any buttons within
-            const buttons = container.querySelectorAll('button');
-            buttons.forEach(button => {
-              button.style.position = 'relative';
-              button.style.zIndex = '11';
-              button.style.pointerEvents = 'auto';
-              console.log("Found button in container:", button);
+        waitForElm("#app-panel-group[data-panel-group]").then((appPanelGroup) => {
+          appPanelGroup.setAttribute("data-panel-group-direction", "vertical");
+          appPanelGroup.style.flexDirection = "column";
+        });
+        waitForElm("#left-main-handle").then((leftMainHandle) => {
+          leftMainHandle.setAttribute("data-panel-group-direction", "vertical");
+        });
+        waitForElm("#main-right-handle").then((mainRightHandle) => {
+          mainRightHandle.setAttribute("data-panel-group-direction", "vertical");
+        });
+
+        Promise.all([
+          waitForElm("#app-panel-group"),
+          waitForElm('#invoke-app-tabs > div[data-theme="dark"]'),
+        ]).then(([appPanelGroup, elementToMove]) => {
+          if (elementToMove) {
+            appPanelGroup.appendChild(elementToMove);
+
+            // Add click debugging for button issues
+            console.log("Ensuring buttons in css-1unonvz and css-18pu13a are clickable");
+            const buttonsContainers = document.querySelectorAll('.css-1unonvz, .css-18pu13a');
+            buttonsContainers.forEach(container => {
+              container.style.position = 'relative';
+              container.style.zIndex = '10';
+              container.style.pointerEvents = 'auto';
+
+              // Log found containers
+              console.log("Found button container:", container);
+
+              // Check for any buttons within
+              const buttons = container.querySelectorAll('button');
+              buttons.forEach(button => {
+                button.style.position = 'relative';
+                button.style.zIndex = '11';
+                button.style.pointerEvents = 'auto';
+                console.log("Found button in container:", button);
+              });
             });
-          });
-        } else {
-          console.error("Could not find the element to move");
-        }
-      });
-
-      waitForElm('button[aria-label="Toggle Right Panel (G)"]').then(
-        (toggleButton) => {
-          if (toggleButton) {
-            toggleButton.click();
-            console.log("Toggled right panel");
           } else {
-            console.error("Toggle button not found");
-          }
-        }
-      );
-
-      waitForElm('.chakra-image[alt="invoke-logo"]').then((logoImage) => {
-        const outerDiv = logoImage
-          ? logoImage.closest('div[data-theme="dark"]')
-          : null;
-        if (outerDiv) {
-          outerDiv.style.flexDirection = "row";
-        }
-      });
-
-      waitForElm('.chakra-button[data-testid="Canvas"]').then(
-        (canvasButton) => {
-          const innerDiv = canvasButton
-            ? canvasButton.closest('div[data-theme="dark"]')
-            : null;
-          if (innerDiv) {
-            innerDiv.style.flexDirection = "row";
-            innerDiv.style.paddingTop = "0";
-          }
-        }
-      );
-      
-      // Set up a mutation observer to ensure buttons are clickable even when DOM changes
-      const buttonFixObserver = new MutationObserver(() => {
-        const buttonsContainers = document.querySelectorAll('.css-1unonvz, .css-18pu13a');
-        buttonsContainers.forEach(container => {
-          if (!container.dataset.buttonFixed) {
-            container.style.position = 'relative';
-            container.style.zIndex = '10';
-            container.style.pointerEvents = 'auto';
-            container.dataset.buttonFixed = 'true';
-            
-            // Fix buttons within
-            const buttons = container.querySelectorAll('button');
-            buttons.forEach(button => {
-              button.style.position = 'relative';
-              button.style.zIndex = '11';
-              button.style.pointerEvents = 'auto';
-            });
+            console.error("Could not find the element to move");
           }
         });
-      });
-      
-      // Start observing
-      buttonFixObserver.observe(document.body, { 
-        childList: true, 
-        subtree: true 
+
+        waitForElm('button[aria-label="Toggle Right Panel (G)"]').then(
+          (toggleButton) => {
+            if (toggleButton) {
+              toggleButton.click();
+              console.log("Toggled right panel");
+            } else {
+              console.error("Toggle button not found");
+            }
+          }
+        );
+
+        waitForElm('.chakra-image[alt="invoke-logo"]').then((logoImage) => {
+          const outerDiv = logoImage
+            ? logoImage.closest('div[data-theme="dark"]')
+            : null;
+          if (outerDiv) {
+            outerDiv.style.flexDirection = "row";
+          }
+        });
+
+        waitForElm('.chakra-button[data-testid="Canvas"]').then(
+          (canvasButton) => {
+            const innerDiv = canvasButton
+              ? canvasButton.closest('div[data-theme="dark"]')
+              : null;
+            if (innerDiv) {
+              innerDiv.style.flexDirection = "row";
+              innerDiv.style.paddingTop = "0";
+            }
+          }
+        );
+
+        // Set up a mutation observer to ensure buttons are clickable even when DOM changes
+        const buttonFixObserver = new MutationObserver(() => {
+          const buttonsContainers = document.querySelectorAll('.css-1unonvz, .css-18pu13a');
+          buttonsContainers.forEach(container => {
+            if (!container.dataset.buttonFixed) {
+              container.style.position = 'relative';
+              container.style.zIndex = '10';
+              container.style.pointerEvents = 'auto';
+              container.dataset.buttonFixed = 'true';
+
+              // Fix buttons within
+              const buttons = container.querySelectorAll('button');
+              buttons.forEach(button => {
+                button.style.position = 'relative';
+                button.style.zIndex = '11';
+                button.style.pointerEvents = 'auto';
+              });
+            }
+          });
+        });
+
+        // Start observing
+        buttonFixObserver.observe(document.body, {
+          childList: true,
+          subtree: true
+        });
       });
     }
   });
-})(); 
+})();
